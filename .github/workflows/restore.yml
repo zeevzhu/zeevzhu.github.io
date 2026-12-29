@@ -36,31 +36,29 @@ jobs:
               Image.open('/tmp/avatar.jpg').convert('RGB').save('assets/ze-zhu-headshot.png')
           except Exception as e:
               print('PIL convert failed', e); Path('assets/ze-zhu-headshot.png').write_bytes(Path('/tmp/avatar.jpg').read_bytes())
-          # publications: replace SSRN preprint DOI after the Energy Nexus title
           p=Path('publications.html'); s=p.read_text()
           i=s.find('Green energy to blue food'); assert i>=0
           m=re.search(r'<a href="https://doi\.org/10\.2139/ssrn\.[^"]+"[^>]*>[^<]*</a>\s*\(preprint\)', s[i:])
           assert m, s[i:i+800]
           print('replacing', m.group(0))
           s=s[:i+m.start()]+'<a href="https://doi.org/10.1016/j.nexus.2026.100962" target="_blank" rel="noopener">doi:10.1016/j.nexus.2026.100962</a>'+s[i+m.end():]
-          assert '10.1016/j.nexus.2026.100962' in s
           p.write_text(s)
-          # talks: insert as first item in Editorial roles list
           p=Path('talks.html'); s=p.read_text()
-          i=s.find('Editorial roles'); assert i>=0
-          j=s.find('<ul>', i); assert j>=0
+          i=s.find('Editorial roles'); assert i>=0, s[:2000]
+          j=s.find('<ul', i); assert j>=0, s[i:i+800]
+          j=s.find('>', j); assert j>=0
           item='<li><b>Associate Editor</b> — <a href="https://onlinelibrary.wiley.com/journal/17497345" target="_blank" rel="noopener"><i>Journal of the World Aquaculture Society</i></a></li>'
           assert 'Journal of the World Aquaculture Society' not in s
-          s=s[:j+4]+item+s[j+4:]; p.write_text(s)
-          # news: insert before first news item
+          s=s[:j+1]+item+s[j+1:]; p.write_text(s)
           p=Path('news.html'); s=p.read_text()
           news='<div class="news-item"><time>Dec 2026</time><div><b>Associate Editor — <i>Journal of the World Aquaculture Society</i></b><p>Joined the <i>Journal of the World Aquaculture Society</i> as Associate Editor.</p></div></div><div class="news-item"><time>Dec 2026</time><div><b>Paper published in <i>Energy Nexus</i> (IF 8.2, Q1)</b><p>Green energy to blue food: Integrated climate-smart dynamic models of aquaponics toward off-grid operation and climate change adaptation across global arid regions is published in <i>Energy Nexus</i>. DOI: <a href="https://doi.org/10.1016/j.nexus.2026.100962" target="_blank" rel="noopener">10.1016/j.nexus.2026.100962</a>.</p></div></div>'
-          i=s.find('<div class="news-item">'); assert i>=0
+          i=s.find('>Nov 2026<'); assert i>=0, s[s.find('Nov 2026')-200:s.find('Nov 2026')+200]
+          i=s.rfind('<div', 0, i); assert i>=0
+          print('news insert context', s[i:i+120])
           s=s[:i]+news+s[i:]; p.write_text(s)
           PY
           file assets/ze-zhu-headshot.png
           git add -A
-          echo 'Changed vs base 24aa680:'
           git diff --cached --stat 24aa680
           git diff --cached --name-only 24aa680
           test "$(git diff --cached --name-only 24aa680 | sort | tr '\n' ' ')" = 'assets/ze-zhu-headshot.png news.html publications.html talks.html '
