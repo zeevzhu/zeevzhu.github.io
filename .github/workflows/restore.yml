@@ -44,7 +44,7 @@ jobs:
           s=s[:i+m.start()]+'<a href="https://doi.org/10.1016/j.nexus.2026.100962" target="_blank" rel="noopener">doi:10.1016/j.nexus.2026.100962</a>'+s[i+m.end():]
           p.write_text(s)
           p=Path('talks.html'); s=p.read_text()
-          i=s.find('Editorial roles'); assert i>=0, s[:2000]
+          i=s.find('Editorial roles'); assert i>=0
           j=s.find('<ul', i); assert j>=0, s[i:i+800]
           j=s.find('>', j); assert j>=0
           item='<li><b>Associate Editor</b> — <a href="https://onlinelibrary.wiley.com/journal/17497345" target="_blank" rel="noopener"><i>Journal of the World Aquaculture Society</i></a></li>'
@@ -52,7 +52,7 @@ jobs:
           s=s[:j+1]+item+s[j+1:]; p.write_text(s)
           p=Path('news.html'); s=p.read_text()
           news='<div class="news-item"><time>Dec 2026</time><div><b>Associate Editor — <i>Journal of the World Aquaculture Society</i></b><p>Joined the <i>Journal of the World Aquaculture Society</i> as Associate Editor.</p></div></div><div class="news-item"><time>Dec 2026</time><div><b>Paper published in <i>Energy Nexus</i> (IF 8.2, Q1)</b><p>Green energy to blue food: Integrated climate-smart dynamic models of aquaponics toward off-grid operation and climate change adaptation across global arid regions is published in <i>Energy Nexus</i>. DOI: <a href="https://doi.org/10.1016/j.nexus.2026.100962" target="_blank" rel="noopener">10.1016/j.nexus.2026.100962</a>.</p></div></div>'
-          i=s.find('>Nov 2026<'); assert i>=0, s[s.find('Nov 2026')-200:s.find('Nov 2026')+200]
+          i=s.find('>Nov 2026<'); assert i>=0
           i=s.rfind('<div', 0, i); assert i>=0
           print('news insert context', s[i:i+120])
           s=s[:i]+news+s[i:]; p.write_text(s)
@@ -63,4 +63,6 @@ jobs:
           git diff --cached --name-only 24aa680
           test "$(git diff --cached --name-only 24aa680 | sort | tr '\n' ' ')" = 'assets/ze-zhu-headshot.png news.html publications.html talks.html '
           git commit -m 'Restore pre-2026-12-28 site with Energy Nexus, JWAS and photo updates'
+          git merge -s ours --no-edit -m 'Restore pre-2026-12-28 site (base 24aa680) with requested updates' "$GITHUB_SHA"
+          git diff --stat 24aa680 HEAD
           git push origin HEAD:main
