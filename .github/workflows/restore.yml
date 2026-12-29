@@ -15,17 +15,26 @@ jobs:
       - name: Restore base and apply only requested updates
         run: |
           set -euo pipefail
-          cp assets/ze-zhu-headshot.png /tmp/ze-zhu-headshot.png
+          python3 - <<'PY'
+          import re, base64
+          from pathlib import Path
+          s=Path('index.html').read_text()
+          m=re.findall(r'<img class="avatar" src="data:image/jpeg;base64,([^"]+)" alt="Portrait of Ze Zhu">', s)
+          assert len(m)==1, len(m)
+          Path('/tmp/avatar.jpg').write_bytes(base64.b64decode(m[0]))
+          print('avatar bytes', Path('/tmp/avatar.jpg').stat().st_size)
+          PY
           git config user.name 'zeevzhu'
           git config user.email 'zeevzhu@users.noreply.github.com'
           git reset --hard 24aa680
-          cp /tmp/ze-zhu-headshot.png assets/ze-zhu-headshot.png
+          if command -v convert >/dev/null; then convert /tmp/avatar.jpg assets/ze-zhu-headshot.png; else cp /tmp/avatar.jpg assets/ze-zhu-headshot.png; fi
+          file assets/ze-zhu-headshot.png
           python3 - <<'PY'
           from pathlib import Path
           def repl(path, old, new):
               p=Path(path); s=p.read_text(); assert s.count(old)==1, (path, s.count(old), old[:80]); p.write_text(s.replace(old,new))
-          repl('publications.html', 'DOI: <a href="https://doi.org/10.2139/ssrn.6345470" target="_blank" rel="noopener">10.2139/ssrn.6345470</a> (preprint)', 'DOI: <a href="https://doi.org/10.1016/j.nexus.2026.100962" target="_blank" rel="noopener">10.1016/j.nexus.2026.100962</a>')
-          repl('talks.html', '<li><b>Review Editor</b>', '<li><b>Associate Editor</b> — <a href="https://onlinelibrary.wiley.com/journal/17497345" target="_blank" rel="noopener"><i>Journal of the World Aquaculture Society</i></a></li><li><b>Review Editor</b>')
+          repl('publications.html', '<a href="https://doi.org/10.2139/ssrn.4974091" target="_blank" rel="noopener">doi:10.2139/ssrn.4974091</a> (preprint)', '<a href="https://doi.org/10.1016/j.nexus.2026.100962" target="_blank" rel="noopener">doi:10.1016/j.nexus.2026.100962</a>')
+          repl('talks.html', '<li><b>Review editor</b>', '<li><b>Associate Editor</b> — <a href="https://onlinelibrary.wiley.com/journal/17497345" target="_blank" rel="noopener"><i>Journal of the World Aquaculture Society</i></a></li><li><b>Review editor</b>')
           news='<div class="news-item"><time>Dec 2026</time><div><b>Associate Editor — <i>Journal of the World Aquaculture Society</i></b><p>Joined the <i>Journal of the World Aquaculture Society</i> as Associate Editor.</p></div></div><div class="news-item"><time>Dec 2026</time><div><b>Paper published in <i>Energy Nexus</i> (IF 8.2, Q1)</b><p>Green energy to blue food: Integrated climate-smart dynamic models of aquaponics toward off-grid operation and climate change adaptation across global arid regions is published in <i>Energy Nexus</i>. DOI: <a href="https://doi.org/10.1016/j.nexus.2026.100962" target="_blank" rel="noopener">10.1016/j.nexus.2026.100962</a>.</p></div></div>'
           repl('news.html', '<div class="news-item"><time>Nov 2026</time>', news+'<div class="news-item"><time>Nov 2026</time>')
           PY
